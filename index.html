@@ -1,0 +1,94 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>My 2027 Dashboard</title>
+<style>
+*{box-sizing:border-box}body{font-family:system-ui,sans-serif;margin:0;background:#f4f1fa;color:#2b2540}
+header{background:#5b3fa0;color:#fff;padding:14px 18px}header h1{margin:0;font-size:20px}header small{opacity:.85}
+nav{display:flex;gap:6px;padding:10px;background:#e6def7;position:sticky;top:0;flex-wrap:wrap}
+nav button{border:0;padding:8px 14px;border-radius:20px;background:#fff;cursor:pointer;font-weight:600}
+nav button.on{background:#5b3fa0;color:#fff}
+main{padding:14px;max-width:1000px;margin:auto}.card{background:#fff;border-radius:12px;padding:14px;margin-bottom:14px;box-shadow:0 1px 4px #0001}
+h2{margin:0 0 8px;font-size:17px}label.row{display:flex;gap:8px;align-items:center;padding:4px 0}
+input,textarea,select{font:inherit;padding:6px;border:1px solid #ccc;border-radius:8px}textarea{width:100%}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px}
+.bar{height:10px;background:#e5e0f2;border-radius:6px;overflow:hidden}.bar i{display:block;height:100%;background:#7c5cd6}
+table{border-collapse:collapse;width:100%;font-size:13px}td,th{border:1px solid #e4def2;padding:4px;text-align:center}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}.day{min-height:62px;border:1px solid #e4def2;border-radius:8px;padding:3px;font-size:11px;cursor:pointer;background:#fff}
+.day b{font-size:12}.day.today{outline:2px solid #5b3fa0}.ev{background:#e6def7;border-radius:4px;margin-top:2px;padding:1px 3px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.btn{background:#5b3fa0;color:#fff;border:0;padding:7px 12px;border-radius:8px;cursor:pointer}.x{cursor:pointer;color:#c33}
+.hidden{display:none}.stat{font-size:24px;font-weight:700}
+</style></head><body>
+<header><h1>My 2027 Dashboard</h1><small id="hd"></small></header>
+<nav id="nav"></nav><main id="main"></main>
+<script>
+const K='dash2027';
+const HABITS=['Prayer','Tasbih & duas','Quran','Family time (1-2h)','Exercise (20 min)','Skincare','Study task','Income task','Tutoring','Turkish','Korean','Arabic (10 min)','Slept well'];
+const CATS=['Study','Income','Languages','Faith','Family & friends','Health','Mindset'];
+const DEF={days:{},events:[],goals:[
+['Study','3 straight A\'s in AS (Maths, Physics, CS)',0],['Study','Finish A2 syllabus early, past papers',0],
+['Income','Finish social media course by May',0],['Income','1-2 months free practice projects',0],['Income','First paid client/job (Jun-Aug)',0],['Income','Reach PKR 30,000/month minimum',0],['Income','Reach PKR 1-2 lakh/month',0],
+['Languages','Very fluent Turkish',0],['Languages','Basic spoken Korean',0],['Languages','Start Arabic',0],
+['Faith','Daily prayer, tasbih, duas',0],['Family & friends','Listen & share more with family',0],['Family & friends','6-7 real connections',0],
+['Health','20 min exercise daily',0],['Health','Sleep schedule',0],['Mindset','Beat "I\'ll do it tomorrow"',0],['Mindset','Monthly 15-min clarity journal',0]],
+target:{min:30000,good:100000,stretch:300000},custom:[]};
+let S=JSON.parse(localStorage.getItem(K)||'null')||DEF;
+const save=()=>localStorage.setItem(K,JSON.stringify(S));
+const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const todayS=iso(new Date());let sel=todayS,view='today',mon=new Date(2027,0,1);
+const day=d=>S.days[d]||(S.days[d]={h:{},t:['','',''],tdone:[0,0,0],income:0,sleep:'',water:0,mood:'',note:'',hrsWork:0,hrsStudy:0});
+const habs=()=>HABITS.concat(S.custom);
+const pct=d=>{const x=S.days[d];if(!x)return 0;return Math.round(habs().filter(h=>x.h[h]).length/habs().length*100)};
+const tabs=[['today','Daily'],['week','Weekly'],['month','Monthly / Calendar'],['year','Yearly 2027'],['set','Settings']];
+function nav(){document.getElementById('nav').innerHTML=tabs.map(t=>`<button class="${view==t[0]?'on':''}" onclick="view='${t[0]}';render()">${t[1]}</button>`).join('');}
+function mondayOf(s){const d=new Date(s+'T00:00');const w=(d.getDay()+6)%7;d.setDate(d.getDate()-w);return d}
+function evs(d){return S.events.filter(e=>e.date==d).sort((a,b)=>(a.time||'').localeCompare(b.time||''))}
+function daily(){const x=day(sel);
+return `<div class="card"><h2>${new Date(sel+'T00:00').toDateString()}</h2>
+<input type="date" value="${sel}" onchange="sel=this.value;render()"> <button class="btn" onclick="sel=todayS;render()">Today</button>
+<div class="bar" style="margin-top:10px"><i style="width:${pct(sel)}%"></i></div><small>${pct(sel)}% of habits done</small></div>
+<div class="grid"><div class="card"><h2>Habits</h2>${habs().map(h=>`<label class="row"><input type="checkbox" ${x.h[h]?'checked':''} onchange="day('${sel}').h['${h.replace(/'/g,"\\'")}']=this.checked;save();render()">${h}</label>`).join('')}</div>
+<div><div class="card"><h2>Tomorrow's top 3 / today's top 3</h2>${[0,1,2].map(i=>`<label class="row"><input type="checkbox" ${x.tdone[i]?'checked':''} onchange="day('${sel}').tdone[${i}]=this.checked?1:0;save()"><input style="flex:1" value="${x.t[i]}" placeholder="${['Prayer/Quran first','One small study task','One small income task'][i]}" onchange="day('${sel}').t[${i}]=this.value;save()"></label>`).join('')}</div>
+<div class="card"><h2>Numbers</h2>
+<label class="row">Income today (PKR) <input type="number" style="width:110px" value="${x.income}" onchange="day('${sel}').income=+this.value;save()"></label>
+<label class="row">Work hrs <input type="number" style="width:70px" value="${x.hrsWork}" onchange="day('${sel}').hrsWork=+this.value;save()"> Study hrs <input type="number" style="width:70px" value="${x.hrsStudy}" onchange="day('${sel}').hrsStudy=+this.value;save()"></label>
+<label class="row">Sleep hrs <input type="number" style="width:70px" value="${x.sleep}" onchange="day('${sel}').sleep=this.value;save()"> Water glasses <input type="number" style="width:70px" value="${x.water}" onchange="day('${sel}').water=+this.value;save()"></label>
+<label class="row">Mood <select onchange="day('${sel}').mood=this.value;save()">${['','😄','🙂','😐','😟','😢'].map(m=>`<option ${x.mood==m?'selected':''}>${m}</option>`).join('')}</select></label></div></div></div>
+<div class="grid"><div class="card"><h2>Schedule</h2>${evs(sel).map(e=>`<div>${e.time||''} <b>${e.title}</b> <span class="x" onclick="delEv(${e.id})">✕</span></div>`).join('')||'<small>Nothing scheduled</small>'}
+<hr><input type="time" id="et"> <input id="etl" placeholder="Event / class / client / meeting"> <button class="btn" onclick="addEv(sel)">Add</button></div>
+<div class="card"><h2>Notes / gratitude / clarity</h2><textarea rows="5" onchange="day('${sel}').note=this.value;save()">${x.note}</textarea></div></div>`}
+function addEv(d){const t=document.getElementById('etl').value.trim();if(!t)return;S.events.push({id:Date.now(),date:d,time:document.getElementById('et').value,title:t});save();render()}
+function delEv(id){S.events=S.events.filter(e=>e.id!=id);save();render()}
+function week(){const m=mondayOf(sel);const ds=[...Array(7)].map((_,i)=>{const d=new Date(m);d.setDate(d.getDate()+i);return iso(d)});
+let inc=0,wk=0,st=0;ds.forEach(d=>{const x=S.days[d];if(x){inc+=x.income;wk+=x.hrsWork;st+=x.hrsStudy}});
+return `<div class="card"><h2>Week of ${ds[0]}</h2><button class="btn" onclick="sel=iso(new Date(new Date('${ds[0]}T00:00').getTime()-7*864e5));render()">◀</button> <button class="btn" onclick="sel=todayS;render()">This week</button> <button class="btn" onclick="sel=iso(new Date(new Date('${ds[0]}T00:00').getTime()+7*864e5));render()">▶</button>
+<div class="grid" style="margin-top:10px"><div><div class="stat">${Math.round(ds.reduce((a,d)=>a+pct(d),0)/7)}%</div>avg habits</div><div><div class="stat">PKR ${inc.toLocaleString()}</div>income</div><div><div class="stat">${wk}h / ${st}h</div>work / study</div></div></div>
+<div class="card" style="overflow:auto"><h2>Habit tracker</h2><table><tr><th></th>${ds.map(d=>`<th onclick="sel='${d}';view='today';render()" style="cursor:pointer">${new Date(d+'T00:00').toLocaleDateString('en',{weekday:'short',day:'numeric'})}</th>`).join('')}<th>Done</th></tr>
+${habs().map(h=>{let n=0;return `<tr><td style="text-align:left">${h}</td>${ds.map(d=>{const v=S.days[d]&&S.days[d].h[h];if(v)n++;return `<td>${v?'✅':''}</td>`}).join('')}<td>${n}/7</td></tr>`}).join('')}</table></div>
+<div class="card"><h2>Events this week</h2>${ds.map(d=>evs(d).map(e=>`<div>${d} ${e.time||''} <b>${e.title}</b></div>`).join('')).join('')||'<small>None</small>'}</div>`}
+function month(){const y=mon.getFullYear(),m=mon.getMonth();const first=new Date(y,m,1),n=new Date(y,m+1,0).getDate(),off=(first.getDay()+6)%7;
+let cells=['M','T','W','T','F','S','S'].map(c=>`<b>${c}</b>`).join('')+'<span></span>'.repeat(off);let inc=0;
+for(let i=1;i<=n;i++){const d=iso(new Date(y,m,i));const x=S.days[d];if(x)inc+=x.income;const p=pct(d);
+cells+=`<div class="day ${d==todayS?'today':''}" style="background:rgba(124,92,214,${p/250})" onclick="sel='${d}';view='today';render()"><b>${i}</b> ${p?p+'%':''}${evs(d).slice(0,3).map(e=>`<div class="ev">${e.time||''} ${e.title}</div>`).join('')}</div>`}
+const t=S.target;return `<div class="card"><h2>${mon.toLocaleDateString('en',{month:'long',year:'numeric'})}</h2><button class="btn" onclick="mon=new Date(${y},${m-1},1);render()">◀</button> <button class="btn" onclick="mon=new Date(${y},${m+1},1);render()">▶</button>
+<p>Income this month: <b>PKR ${inc.toLocaleString()}</b> — minimum ${t.min.toLocaleString()} · good ${t.good.toLocaleString()} · stretch ${t.stretch.toLocaleString()}</p>
+<div class="bar"><i style="width:${Math.min(100,inc/t.good*100)}%"></i></div><small>bar = progress to "good" target</small></div>
+<div class="card"><div class="cal">${cells}</div></div>`}
+function year(){const mi=[...Array(12)].map((_,m)=>{let s=0;for(const d in S.days)if(d.startsWith('2027-'+String(m+1).padStart(2,'0')))s+=S.days[d].income;return s});const mx=Math.max(...mi,S.target.min);
+const ms=[['2027-05','Finish course'],['2027-06','First paid work window (Jun-Aug)'],['2027-08','AS results / A2 prep'],['2028-05','A2 exams (May-Jun 2028)']];
+return `<div class="card"><h2>Income by month (PKR)</h2><div style="display:flex;gap:4px;align-items:flex-end;height:140px">${mi.map((v,i)=>`<div style="flex:1;text-align:center;font-size:10px"><div style="background:#7c5cd6;height:${v/mx*110}px"></div>${'JFMAMJJASOND'[i]}<br>${v?Math.round(v/1000)+'k':''}</div>`).join('')}</div></div>
+<div class="card"><h2>Key milestones</h2>${ms.map(a=>`<div>📌 <b>${a[0]}</b> — ${a[1]}</div>`).join('')}</div>
+<div class="card"><h2>Yearly goals</h2>${CATS.map(c=>`<h3 style="margin:10px 0 4px">${c}</h3>${S.goals.map((g,i)=>g[0]==c?`<div class="row" style="display:flex;gap:8px;align-items:center"><span style="flex:1">${g[1]}</span><input type="range" value="${g[2]}" onchange="S.goals[${i}][2]=+this.value;save();render()"><b>${g[2]}%</b></div>`:'').join('')}`).join('')}
+<hr><b>Overall: ${Math.round(S.goals.reduce((a,g)=>a+g[2],0)/S.goals.length)}%</b><div class="bar"><i style="width:${S.goals.reduce((a,g)=>a+g[2],0)/S.goals.length}%"></i></div></div>
+<div class="card"><h2>Headline</h2><i>"December 2027: calm mornings, straight A's, my own income, fluent in Turkish, close to my family, known by good people, strong in faith."</i></div>`}
+function settings(){return `<div class="card"><h2>Income targets (PKR / month)</h2>
+Minimum <input type="number" value="${S.target.min}" onchange="S.target.min=+this.value;save()"> Good <input type="number" value="${S.target.good}" onchange="S.target.good=+this.value;save()"> Stretch <input type="number" value="${S.target.stretch}" onchange="S.target.stretch=+this.value;save()"></div>
+<div class="card"><h2>Add your own daily habit</h2><input id="nh"> <button class="btn" onclick="const v=document.getElementById('nh').value.trim();if(v){S.custom.push(v);save();render()}">Add</button><div>${S.custom.join(', ')}</div></div>
+<div class="card"><h2>Add a recurring event</h2><input id="rt" placeholder="Title"> <input type="time" id="rtm"> every <select id="rd"><option value="1">Mon</option><option value="2">Tue</option><option value="3">Wed</option><option value="4">Thu</option><option value="5">Fri</option><option value="6">Sat</option><option value="0">Sun</option></select> in 2027 <button class="btn" onclick="rec()">Add</button></div>
+<div class="card"><h2>Backup</h2><button class="btn" onclick="exp()">Export data</button> <input type="file" onchange="imp(this.files[0])"><p><small>Data is saved in this browser. Export regularly. Use the same browser and file each time.</small></p></div>`}
+function rec(){const t=document.getElementById('rt').value.trim();if(!t)return;const wd=+document.getElementById('rd').value,tm=document.getElementById('rtm').value;
+for(let d=new Date(2027,0,1);d.getFullYear()==2027;d.setDate(d.getDate()+1))if(d.getDay()==wd)S.events.push({id:Date.now()+Math.random(),date:iso(d),time:tm,title:t});save();alert('Added');render()}
+function exp(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S)]));a.download='dashboard2027.json';a.click()}
+function imp(f){const r=new FileReader();r.onload=()=>{S=JSON.parse(r.result);save();render()};r.readAsText(f)}
+function render(){document.getElementById('hd').textContent=new Date().toDateString()+' · '+Math.max(0,Math.ceil((new Date(2027,11,31)-new Date())/864e5))+' days to Dec 31, 2027';nav();
+document.getElementById('main').innerHTML={today:daily,week,month,year,set:settings}[view]()}
+render();
+</script></body></html>
